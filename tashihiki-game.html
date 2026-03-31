@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>くだものたしひきゲーム🍓</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Kosugi+Maru&family=Fredoka+One&display=swap');
+
+:root {
+  --bg: #f0f9ff;
+  --add-col: #ff6b6b;
+  --sub-col: #4d96ff;
+  --yellow: #ffd93d;
+  --green: #6bcb77;
+  --card: #ffffff;
+  --shadow: 0 8px 32px rgba(0,0,0,0.10);
+  --radius: 24px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Kosugi Maru', sans-serif;
+  background: var(--bg);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 16px 24px;
+  background-image:
+    radial-gradient(circle at 15% 15%, #ffe0e060 0%, transparent 40%),
+    radial-gradient(circle at 85% 85%, #c0e8ff60 0%, transparent 40%);
+}
+
+/* ===== TITLE ===== */
+.title-wrap { margin: 12px 0 4px; }
+h1 {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1rem, 3.5vw, 1.6rem);
+  color: #fff;
+  background: linear-gradient(135deg, #ff6b6b, #4d96ff);
+  padding: 8px 22px;
+  border-radius: 99px;
+  box-shadow: 0 5px 18px rgba(100,100,255,0.25), 0 2px 0 #3355bb;
+  display: inline-block;
+  white-space: nowrap;
+  letter-spacing: 1px;
+}
+.subtitle { color: #999; font-size: 0.85rem; margin-bottom: 12px; text-align: center; }
+
+/* ===== SCREENS ===== */
+.screen { display: none; width: 100%; max-width: 600px; }
+.screen.active { display: block; }
+
+/* ===== MODE SELECT ===== */
+.mode-card {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 20px 16px; margin-bottom: 12px;
+}
+.mode-card h2 { font-size: 1rem; color: #666; margin-bottom: 12px; text-align: center; }
+
+/* 足し算・引き算切替 */
+.op-toggle { display: flex; gap: 8px; margin-bottom: 16px; }
+.op-btn {
+  flex: 1; padding: 14px; border-radius: 16px; border: 3px solid #eee;
+  font-family: 'Fredoka One', cursive; font-size: 1.4rem; cursor: pointer;
+  background: #fff; transition: all 0.18s; box-shadow: 0 3px 10px rgba(0,0,0,0.07);
+}
+.op-btn.add { color: var(--add-col); }
+.op-btn.sub { color: var(--sub-col); }
+.op-btn.mix { color: #888; font-size: 1rem; font-family: 'Kosugi Maru', sans-serif; }
+.op-btn.selected.add { background: #fff5f5; border-color: var(--add-col); }
+.op-btn.selected.sub { background: #f0f5ff; border-color: var(--sub-col); }
+.op-btn.selected.mix { background: #f8f8f8; border-color: #aaa; }
+.op-btn:hover { transform: translateY(-2px); }
+
+/* 数の範囲 */
+.range-label { font-size: 0.85rem; color: #888; margin-bottom: 6px; }
+.range-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.range-btn {
+  padding: 8px 14px; border-radius: 12px; border: 2px solid #eee;
+  font-family: 'Kosugi Maru', sans-serif; font-size: 0.9rem; cursor: pointer;
+  background: #fff; transition: all 0.15s;
+}
+.range-btn.selected { border-color: var(--green); background: #f0fff4; color: #2a9d55; font-weight: bold; }
+.range-btn:hover { transform: translateY(-1px); }
+
+.start-btn {
+  width: 100%; padding: 16px; border-radius: 18px; border: none;
+  font-family: 'Kosugi Maru', sans-serif; font-size: 1.1rem; font-weight: bold;
+  cursor: pointer; margin-top: 14px; color: #fff;
+  background: linear-gradient(135deg, #6bcb77, #4d96ff);
+  box-shadow: 0 4px 14px rgba(77,150,255,0.3);
+  transition: all 0.18s;
+}
+.q-counter {
+  text-align: center;
+  font-size: 0.85rem;
+  color: #aaa;
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+.q-counter .current {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.1rem;
+  color: #ff922b;
+}
+.q-counter .dots {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+.q-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: #e0e0e0;
+  transition: background 0.3s;
+}
+.q-dot.done  { background: #6bcb77; }
+.q-dot.now   { background: #ff922b; transform: scale(1.3); }
+.q-dot.left  { background: #e0e0e0; }
+
+/* ===== GAME SCREEN ===== */
+.game-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+}
+.back-btn {
+  background: #fff; border: 2px solid #eee; border-radius: 12px;
+  padding: 7px 12px; cursor: pointer; font-family: 'Kosugi Maru', sans-serif;
+  font-size: 0.85rem; transition: all 0.15s; white-space: nowrap;
+}
+.progress-wrap { flex: 1; background: #dde; border-radius: 99px; height: 12px; overflow: hidden; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, #6bcb77, #4d96ff); border-radius: 99px; transition: width 0.4s; width: 0%; }
+.score-badge {
+  background: #fff; border: 2px solid var(--yellow); border-radius: 12px;
+  padding: 5px 12px; font-size: 0.85rem; color: #ff922b; font-weight: bold; white-space: nowrap;
+}
+
+/* Question card */
+.question-card {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px;
+}
+
+.op-label {
+  display: inline-block; border-radius: 99px; padding: 3px 14px;
+  font-size: 0.8rem; font-weight: bold; margin-bottom: 8px; color: #fff;
+}
+.op-label.add { background: var(--add-col); }
+.op-label.sub { background: var(--sub-col); }
+.op-label.mix { background: #888; }
+
+.question-text {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(2rem, 8vw, 3rem);
+  color: #333; text-align: center;
+  margin-bottom: 12px; letter-spacing: 2px;
+}
+.question-text .op-sym { color: var(--add-col); }
+.question-text .op-sym.sub { color: var(--sub-col); }
+
+/* ===== FRUIT STAGE ===== */
+.stage-wrap {
+  background: #fffdf5;
+  border: 2px dashed var(--yellow);
+  border-radius: 16px;
+  padding: 10px 12px;
+  overflow: hidden;
+  position: relative;
+  min-height: 80px;
+}
+
+/* ④ カウンターモード（〜20） */
+.counter-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.counter-fruits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 1.6rem;
+  min-height: 2.4rem;
+  width: 100%;
+}
+.counter-display {
+  font-family: 'Fredoka One', cursive;
+  font-size: 2.4rem;
+  color: #ff922b;
+  line-height: 1;
+  transition: all 0.2s;
+}
+.counter-display.bump {
+  animation: numBump 0.25s ease;
+}
+@keyframes numBump {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.4); color: #ff6b6b; }
+  100% { transform: scale(1); }
+}
+
+/* ① ブロックモード（〜50/100） */
+.block-mode {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+  align-items: flex-end;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.block-col {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  align-items: center;
+}
+.block-cell {
+  border-radius: 4px;
+  transition: all 0.3s;
+}
+.block-cell.filled     { background: #4d96ff; }
+.block-cell.filled-new { background: #ffd93d; border: 2px solid #ff922b; animation: blockIn 0.3s ease both; }
+.block-cell.empty      { background: #e8e8e8; }
+.block-cell.removing   { background: #ff6b6b; border: 2px solid #e03131; animation: blockOut 0.4s ease forwards; }
+@keyframes blockIn  { from { transform: scaleY(0); opacity:0; } to { transform: scaleY(1); opacity:1; } }
+@keyframes blockOut { from { opacity:1; } to { transform: scaleX(0); opacity:0; } }
+
+.block-label {
+  font-size: 0.7rem; color: #bbb;
+  text-align: center; margin-top: 3px;
+}
+
+.stage-hint {
+  text-align: center; font-size: 0.75rem; color: #bbb; margin-top: 6px;
+}
+
+/* ===== CHOICES ===== */
+.choices {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px;
+}
+.choice-btn {
+  background: var(--card); border: 3px solid #e8e8e8;
+  border-radius: 16px; padding: 14px;
+  font-family: 'Fredoka One', cursive; font-size: 1.6rem;
+  cursor: pointer; color: #444;
+  transition: all 0.15s; box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+}
+.choice-btn:hover { transform: translateY(-2px); border-color: #4d96ff; color: #4d96ff; }
+.choice-btn.correct { background: #e8faf0; border-color: #6bcb77 !important; color: #2a9d55; animation: bounce 0.4s; }
+.choice-btn.wrong   { background: #fff0f0; border-color: #ff6b6b !important; color: #e03131; animation: shake 0.35s; }
+.choice-btn:disabled { cursor: default; }
+
+@keyframes bounce { 0%,100%{transform:scale(1)} 40%{transform:scale(1.1)} }
+@keyframes shake  { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+.feedback-msg {
+  text-align: center; font-size: 1.1rem; font-weight: bold;
+  min-height: 32px; margin: 4px 0;
+}
+.feedback-msg.ok { color: #2a9d55; }
+.feedback-msg.ng { color: #e03131; }
+
+/* ===== RESULT ===== */
+.result-card {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 28px 20px; text-align: center;
+}
+.result-emoji { font-size: 3.5rem; margin-bottom: 8px; }
+.stars { display: flex; justify-content: center; gap: 8px; margin: 10px 0; }
+.star { font-size: 2rem; filter: grayscale(1); transition: filter 0.3s, transform 0.3s; }
+.star.on { filter: none; transform: scale(1.15); }
+.result-title { font-family: 'Fredoka One', cursive; font-size: 1.8rem; color: var(--add-col); margin-bottom: 6px; }
+.result-score { font-size: 1.2rem; color: #666; margin-bottom: 16px; }
+.result-score span { font-family: 'Fredoka One', cursive; font-size: 1.8rem; color: #ff922b; }
+.review-list { text-align: left; margin: 12px 0; }
+.review-list h3 { color: #aaa; font-size: 0.85rem; margin-bottom: 6px; }
+.review-item {
+  background: #fff5f5; border-radius: 10px; padding: 7px 12px;
+  margin-bottom: 5px; font-size: 0.9rem; color: #555;
+  border-left: 4px solid #ff6b6b;
+}
+.result-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.result-btn {
+  flex: 1; min-width: 110px; padding: 13px; border-radius: 14px; border: none;
+  font-family: 'Kosugi Maru', sans-serif; font-size: 0.95rem;
+  cursor: pointer; font-weight: bold;
+  transition: all 0.15s; box-shadow: 0 4px 12px rgba(0,0,0,0.10);
+}
+.btn-retry { background: linear-gradient(135deg, #ff6b6b, #ff922b); color: #fff; }
+.btn-home  { background: linear-gradient(135deg, #4d96ff, #845ef7); color: #fff; }
+.result-btn:hover { transform: translateY(-2px); }
+</style>
+</head>
+<body>
+
+<div class="title-wrap">
+  <h1>🍓 くだものたしひきゲーム</h1>
+</div>
+<p class="subtitle">たし算・ひき算をたのしくおぼえよう！</p>
+
+<!-- ===== モード選択 ===== -->
+<div class="screen active" id="screen-mode">
+  <div class="mode-card">
+    <h2>🔢 もんだいのしゅるいをえらんでね</h2>
+
+    <div class="op-toggle">
+      <button class="op-btn add selected" data-op="add" onclick="selectOp('add')">➕ たし算</button>
+      <button class="op-btn sub" data-op="sub" onclick="selectOp('sub')">➖ ひき算</button>
+      <button class="op-btn mix" data-op="mix" onclick="selectOp('mix')">🎲 まぜまぜ</button>
+    </div>
+
+    <div class="range-label">📏 数のはんい（どこまでの数でやる？）</div>
+    <div class="range-btns">
+      <button class="range-btn selected" data-max="5" onclick="selectRange(5)">〜5</button>
+      <button class="range-btn" data-max="10" onclick="selectRange(10)">〜10</button>
+      <button class="range-btn" data-max="20" onclick="selectRange(20)">〜20</button>
+      <button class="range-btn" data-max="50" onclick="selectRange(50)">〜50</button>
+      <button class="range-btn" data-max="100" onclick="selectRange(100)">〜100</button>
+    </div>
+
+    <button class="start-btn" onclick="startGame()">▶ ゲームスタート！</button>
+  </div>
+</div>
+
+<!-- ===== ゲーム画面 ===== -->
+<div class="screen" id="screen-game">
+  <div class="game-header">
+    <button class="back-btn" onclick="goHome()">← もどる</button>
+    <div class="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+    <div class="score-badge">⭐ <span id="score-disp">0</span></div>
+  </div>
+  <div class="q-counter" id="q-counter"></div>
+
+  <div class="question-card">
+    <div id="op-label" class="op-label add">たし算</div>
+    <div class="question-text" id="question-text"></div>
+    <div class="stage-wrap">
+      <div id="fruit-stage-inner"></div>
+    </div>
+    <div class="stage-hint" id="stage-hint"></div>
+  </div>
+
+  <div class="choices" id="choices"></div>
+  <div class="feedback-msg" id="feedback-msg"></div>
+</div>
+
+<!-- ===== 結果画面 ===== -->
+<div class="screen" id="screen-result">
+  <div class="result-card">
+    <div class="result-emoji" id="result-emoji"></div>
+    <div class="stars" id="stars"></div>
+    <div class="result-title" id="result-title"></div>
+    <div class="result-score">せいかい: <span id="result-score"></span> もん</div>
+    <div class="review-list" id="review-list"></div>
+    <div class="result-btns">
+      <button class="result-btn btn-retry" onclick="retryGame()">🔁 もういちど</button>
+      <button class="result-btn btn-home"  onclick="goHome()">🏠 もどる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== SOUND =====
+let audioCtx = null;
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function playTone(freq, type, duration, vol=0.35, start=0) {
+  const ctx = getCtx();
+  const t = ctx.currentTime + start;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.type = type; osc.frequency.setValueAtTime(freq, t);
+  gain.gain.setValueAtTime(vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+  osc.start(t); osc.stop(t + duration);
+}
+function soundCorrect() {
+  playTone(660,'sine',0.12,0.3,0);
+  playTone(880,'sine',0.15,0.3,0.10);
+  playTone(1100,'sine',0.18,0.25,0.22);
+}
+function soundWrong() {
+  const ctx = getCtx(); const t = ctx.currentTime;
+  const osc = ctx.createOscillator(); const gain = ctx.createGain();
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.type='sawtooth'; osc.frequency.setValueAtTime(200,t);
+  osc.frequency.linearRampToValueAtTime(80, t+0.35);
+  gain.gain.setValueAtTime(0.25,t); gain.gain.exponentialRampToValueAtTime(0.001,t+0.4);
+  osc.start(t); osc.stop(t+0.4);
+}
+function soundFanfare() {
+  [[523,0],[659,0.12],[784,0.24],[1047,0.36],[784,0.52],[1047,0.60]]
+    .forEach(([f,s])=>playTone(f,'sine',0.18,0.25,s));
+}
+function soundGood() {
+  playTone(523,'sine',0.12,0.25,0);
+  playTone(659,'sine',0.12,0.25,0.13);
+  playTone(784,'sine',0.20,0.25,0.26);
+}
+
+// ===== FRUITS =====
+const FRUITS = ['🍓','🍊','🍋','🍇','🍎','🍑','🍒','🥝','🍍','🍌','🍈'];
+let currentFruit = '🍓';
+
+// ===== STATE =====
+let selectedOp = 'add';   // 'add' | 'sub' | 'mix'
+let selectedMax = 5;
+let questions = [];
+let qIndex = 0;
+let totalQ = 0;
+let score = 0;
+let wrongItems = [];
+let answered = false;
+
+// ===== MODE SELECT =====
+function selectOp(op) {
+  selectedOp = op;
+  document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelector(`.op-btn[data-op="${op}"]`).classList.add('selected');
+}
+
+function selectRange(max) {
+  selectedMax = max;
+  document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelector(`.range-btn[data-max="${max}"]`).classList.add('selected');
+}
+
+// ===== BUILD QUESTIONS =====
+function buildQuestions() {
+  const pool = [];
+  const m = selectedMax;
+
+  for (let a = 1; a <= m; a++) {
+    for (let b = 1; b <= m; b++) {
+      if (selectedOp === 'add' || selectedOp === 'mix') {
+        if (a + b <= m) pool.push({ a, b, op: 'add' });
+      }
+      if (selectedOp === 'sub' || selectedOp === 'mix') {
+        if (a - b >= 1) pool.push({ a, b, op: 'sub' });
+      }
+    }
+  }
+
+  // shuffle
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  // 最大15問
+  return pool.slice(0, Math.min(15, pool.length));
+}
+
+function buildChoices(correct, max) {
+  const set = new Set([correct]);
+  let tries = 0;
+  while (set.size < 4 && tries < 200) {
+    tries++;
+    const v = Math.floor(Math.random() * max) + 1;
+    if (v !== correct && v >= 1) set.add(v);
+  }
+  // 足りない場合は近い数で補完
+  let fill = 1;
+  while (set.size < 4) { if (!set.has(fill)) set.add(fill); fill++; }
+  return [...set].sort(() => Math.random() - 0.5);
+}
+
+// ===== START =====
+function startGame() {
+  currentFruit = FRUITS[Math.floor(Math.random() * FRUITS.length)];
+  questions = buildQuestions();
+  if (questions.length === 0) {
+    alert('この設定では問題がつくれないよ！はんいを広げてみてね。');
+    return;
+  }
+  totalQ = questions.length;
+  qIndex = 0; score = 0; wrongItems = []; answered = false;
+  showScreen('screen-game');
+  showQuestion();
+}
+
+function retryGame() {
+  currentFruit = FRUITS[Math.floor(Math.random() * FRUITS.length)];
+  questions = buildQuestions();
+  totalQ = questions.length;
+  qIndex = 0; score = 0; wrongItems = []; answered = false;
+  showScreen('screen-game');
+  showQuestion();
+}
+
+// ===== SHOW QUESTION =====
+function showQuestion() {
+  answered = false;
+  // まず選択肢を即クリア（前の問題の色が残らないように）
+  document.getElementById('choices').innerHTML = '';
+  const q = questions[qIndex];
+  const correct = q.op === 'add' ? q.a + q.b : q.a - q.b;
+
+  document.getElementById('progress-bar').style.width = `${(qIndex / totalQ) * 100}%`;
+  document.getElementById('score-disp').textContent = score;
+
+  // 問題カウンター更新
+  const counter = document.getElementById('q-counter');
+  const remaining = totalQ - qIndex;
+  let dots = '';
+  for (let i = 0; i < totalQ; i++) {
+    const cls = i < qIndex ? 'done' : i === qIndex ? 'now' : 'left';
+    dots += `<span class="q-dot ${cls}"></span>`;
+  }
+  counter.innerHTML = `<span class="current">${qIndex + 1}</span> / ${totalQ}もん　のこり <span class="current">${remaining}</span>もん<div class="dots">${dots}</div>`;
+
+  // op label
+  const label = document.getElementById('op-label');
+  if (q.op === 'add') { label.textContent = '➕ たし算'; label.className = 'op-label add'; }
+  else                { label.textContent = '➖ ひき算'; label.className = 'op-label sub'; }
+
+  // question text
+  const sym = q.op === 'add' ? '<span class="op-sym">＋</span>' : '<span class="op-sym sub">－</span>';
+  document.getElementById('question-text').innerHTML =
+    `${q.a} ${sym} ${q.b} <span class="op-sym">=</span> ?`;
+
+  document.getElementById('feedback-msg').textContent = '';
+  document.getElementById('feedback-msg').className = 'feedback-msg';
+
+  // fruit animation
+  renderFruits(q);
+
+  // choices
+  const choices = buildChoices(correct, selectedMax);
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  choices.forEach(val => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = val;
+    btn.onclick = () => selectChoice(btn, val, correct, q);
+    choicesEl.appendChild(btn);
+  });
+}
+
+// ===== FRUIT RENDER =====
+function renderFruits(q) {
+  const inner = document.getElementById('fruit-stage-inner');
+  const hint  = document.getElementById('stage-hint');
+  inner.innerHTML = '';
+
+  const opSym = q.op === 'add' ? '＋' : '－';
+
+  if (selectedMax <= 20) {
+    // ④ カウンターモード：1個ずつゆっくり増える／消える
+    renderCounterMode(q, inner, hint, opSym);
+  } else {
+    // ① ブロックモード：10のまとまりで列表示
+    renderBlockMode(q, inner, hint, opSym);
+  }
+}
+
+// ④ カウンターモード
+function renderCounterMode(q, inner, hint, opSym) {
+  const wrap = document.createElement('div');
+  wrap.className = 'counter-mode';
+
+  const fruitsDiv = document.createElement('div');
+  fruitsDiv.className = 'counter-fruits';
+  wrap.appendChild(fruitsDiv);
+  inner.appendChild(wrap);
+
+  if (q.op === 'add') {
+    // もとの q.a 個（通常色）
+    const groupA = document.createElement('span');
+    groupA.style.cssText = 'display:inline-flex;flex-wrap:wrap;gap:3px;background:#fff3e0;border-radius:10px;padding:4px 6px;';
+    for (let i = 0; i < q.a; i++) {
+      const s = document.createElement('span');
+      s.textContent = currentFruit;
+      groupA.appendChild(s);
+    }
+    fruitsDiv.appendChild(groupA);
+
+    // 区切り記号
+    const sep = document.createElement('span');
+    sep.textContent = '＋';
+    sep.style.cssText = 'font-family:Fredoka One,cursive;font-size:1.4rem;color:#ff6b6b;align-self:center;margin:0 2px;';
+    fruitsDiv.appendChild(sep);
+
+    // 追加の q.b 個（色つき・1個ずつ登場）
+    const groupB = document.createElement('span');
+    groupB.style.cssText = 'display:inline-flex;flex-wrap:wrap;gap:3px;background:#e3f2fd;border-radius:10px;padding:4px 6px;min-width:1.8rem;';
+    fruitsDiv.appendChild(groupB);
+
+    hint.textContent = `${q.a}こ に ${q.b}こ たすよ！`;
+
+    for (let i = 0; i < q.b; i++) {
+      setTimeout(() => {
+        const s = document.createElement('span');
+        s.textContent = currentFruit;
+        s.style.cssText = 'filter:hue-rotate(180deg);animation:numBump 0.3s ease;display:inline-block;';
+        groupB.appendChild(s);
+      }, 500 + i * 450);
+    }
+
+  } else {
+    // ひき算：q.a 個を並べて後ろ q.b 個をグレーアウト→消す
+    const groupA = document.createElement('span');
+    groupA.style.cssText = 'display:inline-flex;flex-wrap:wrap;gap:3px;background:#fff3e0;border-radius:10px;padding:4px 6px;';
+    const spans = [];
+    for (let i = 0; i < q.a; i++) {
+      const s = document.createElement('span');
+      s.textContent = currentFruit;
+      s.style.display = 'inline-block';
+      groupA.appendChild(s);
+      spans.push(s);
+    }
+    fruitsDiv.appendChild(groupA);
+    hint.textContent = `${q.a}こ から ${q.b}こ ひくよ！`;
+
+    // 後ろ q.b 個を1個ずつ消す（800ms待ってから開始）
+    for (let i = 0; i < q.b; i++) {
+      setTimeout(() => {
+        const target = spans[q.a - 1 - i];
+        target.style.transition = 'all 0.35s';
+        target.style.filter = 'grayscale(1) opacity(0.3)';
+        target.style.transform = 'scale(0.5)';
+      }, 800 + i * 450);
+    }
+  }
+}
+
+// ① ブロックモード（10個を1列に積む）
+function renderBlockMode(q, inner, hint, opSym) {
+  const wrap = document.createElement('div');
+  wrap.className = 'block-mode';
+
+  const total   = q.op === 'add' ? q.a + q.b : q.a;
+  const keepNum = q.op === 'sub' ? q.a - q.b : q.a;
+  const newNum  = q.op === 'add' ? q.b : 0;
+  const delNum  = q.op === 'sub' ? q.b : 0;
+
+  // セルサイズ：最大10列×10行に収まるよう調整
+  const cols = Math.ceil(total / 10);
+  const cellSize = cols <= 5 ? 18 : cols <= 8 ? 14 : 11;
+
+  for (let col = 0; col < cols; col++) {
+    const colDiv = document.createElement('div');
+    colDiv.className = 'block-col';
+
+    const colStart = col * 10;
+    const colEnd   = Math.min(colStart + 10, total);
+
+    for (let row = colStart; row < colEnd; row++) {
+      const cell = document.createElement('div');
+      cell.className = 'block-cell';
+      cell.style.width  = cellSize + 'px';
+      cell.style.height = cellSize + 'px';
+
+      if (row < keepNum) {
+        cell.classList.add('filled');
+      } else if (row < keepNum + newNum) {
+        // 合計アニメ時間が約1〜1.2秒になるよう間隔を調整
+        const interval = Math.min(0.12, Math.max(0.03, 1.0 / newNum));
+        cell.classList.add('filled-new');
+        cell.style.animationDelay = `${(row - keepNum) * interval}s`;
+      } else {
+        // ひき算で消える分（0.8s待ってから開始）
+        const interval = Math.min(0.12, Math.max(0.03, 1.0 / delNum));
+        cell.classList.add('removing');
+        cell.style.animationDelay = `${0.8 + (row - keepNum) * interval}s`;
+      }
+      colDiv.appendChild(cell);
+    }
+
+    // 列ラベル（何個目の10か）
+    const lbl = document.createElement('div');
+    lbl.className = 'block-label';
+    lbl.textContent = colStart + 1 + '〜' + Math.min(colStart + 10, total);
+    colDiv.appendChild(lbl);
+
+    wrap.appendChild(colDiv);
+  }
+  inner.appendChild(wrap);
+
+  if (q.op === 'add') hint.textContent = `きいろの ${q.b}こ がふえるよ！`;
+  else                hint.textContent = `あかい ${q.b}こ がきえるよ！`;
+}
+
+// ===== SELECT CHOICE =====
+function selectChoice(btn, val, correct, q) {
+  if (answered) return;
+  answered = true;
+  const btns = document.querySelectorAll('.choice-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback-msg');
+  const opSym = q.op === 'add' ? '＋' : '－';
+
+  if (val === correct) {
+    btn.classList.add('correct');
+    score++;
+    soundCorrect();
+    fb.textContent = '⭐ せいかい！すごい！';
+    fb.className = 'feedback-msg ok';
+    document.getElementById('score-disp').textContent = score;
+  } else {
+    btn.classList.add('wrong');
+    btns.forEach(b => { if (+b.textContent === correct) b.classList.add('correct'); });
+    soundWrong();
+    fb.textContent = `❌ ざんねん！もう一回かんがえてみよう！`;
+    fb.className = 'feedback-msg ng';
+    wrongItems.push(`${q.a} ${opSym} ${q.b} ＝ ${correct}`);
+  }
+
+  setTimeout(() => {
+    qIndex++;
+    if (qIndex >= totalQ) showResult();
+    else showQuestion();
+  }, 1400);
+}
+
+// ===== RESULT =====
+function showResult() {
+  showScreen('screen-result');
+  const pct = score / totalQ;
+  let emoji, title;
+  if (pct === 1)       { emoji='🏆'; title='かんぺき！！'; setTimeout(soundFanfare, 200); }
+  else if (pct >= 0.8) { emoji='🎉'; title='すごくできた！'; setTimeout(soundGood, 200); }
+  else if (pct >= 0.6) { emoji='😊'; title='よくできた！'; setTimeout(soundGood, 200); }
+  else if (pct >= 0.4) { emoji='💪'; title='もう少し！'; }
+  else                 { emoji='🌱'; title='いっしょうけんめいやったね！'; }
+
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-score').textContent = `${score} / ${totalQ}`;
+
+  const starCount = pct === 1 ? 3 : pct >= 0.7 ? 2 : pct >= 0.4 ? 1 : 0;
+  const starsEl = document.getElementById('stars');
+  starsEl.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const s = document.createElement('span');
+    s.className = 'star' + (i < starCount ? ' on' : '');
+    s.textContent = '⭐';
+    starsEl.appendChild(s);
+  }
+
+  const reviewEl = document.getElementById('review-list');
+  if (wrongItems.length > 0) {
+    reviewEl.innerHTML = '<h3>🔁 もう一度れんしゅうしよう</h3>';
+    wrongItems.forEach(item => {
+      const d = document.createElement('div');
+      d.className = 'review-item';
+      d.textContent = item;
+      reviewEl.appendChild(d);
+    });
+  } else {
+    reviewEl.innerHTML = '<h3 style="color:#2a9d55;text-align:center">🌟 まちがいなし！かんぺき！</h3>';
+  }
+}
+
+// ===== NAV =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goHome() { showScreen('screen-mode'); }
+</script>
+</body>
+</html>
